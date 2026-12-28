@@ -146,6 +146,13 @@
       z-index: 1000;
     }
 
+    .ui-bottom-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: calc(100vw - 90px); }
+    .ui-bottom-left a { padding: 10px 16px; text-underline-offset: 3px; }
+    @media (max-width: 480px) {
+      .ui-bottom-left { flex-direction: column; align-items: flex-start; }
+      .ui-bottom-left .btn-outline { padding: 8px 14px; }
+    }
+
     .leaflet-marker-icon.place-cluster {
       display: grid;
       place-items: center;
@@ -294,6 +301,7 @@
 
 <div class="ui-bottom-left">
   <button class="btn-outline" id="btn-reset">Gesamte Karte ansehen</button>
+  <a class="btn-outline" href="./impressum.html">Impressum</a>
 </div>
 
 <dialog id="place-card" aria-labelledby="place-name">

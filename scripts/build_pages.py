@@ -15,7 +15,8 @@ output.mkdir(parents=True, exist_ok=False)
 (output / "assets").mkdir()
 (output / "data").mkdir()
 shutil.copytree(root / "vendor", output / "vendor")
-shutil.copyfile(root / ".nojekyll", output / ".nojekyll")
+for filename in (".nojekyll", "impressum.html"):
+    shutil.copyfile(root / filename, output / filename)
 
 # Keep the development catalog and all producer photos out of Pages.
 shutil.copyfile(root / "data/places.json", output / "data/places.json")
