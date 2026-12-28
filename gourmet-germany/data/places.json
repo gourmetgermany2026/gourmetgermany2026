@@ -1,0 +1,58 @@
+[
+  {
+    "name": "Molkerei Allgäu",
+    "type": "cheese",
+    "region": "Bayern",
+    "lat": 47.75,
+    "lng": 10.35,
+    "desc": "Käse aus Rohmilch, Führungen."
+  },
+  {
+    "name": "Weingut Mosel",
+    "type": "wine",
+    "region": "Rheinland-Pfalz",
+    "lat": 49.95,
+    "lng": 7.10,
+    "desc": "Lokale Weine, Weinbergtouren."
+  },
+  {
+    "name": "Austernfarm Nordsee",
+    "type": "oyster",
+    "region": "Schleswig-Holstein",
+    "lat": 54.35,
+    "lng": 8.75,
+    "desc": "Frische Austern, Verkostung."
+  },
+  {
+    "name": "Imkerei Schwarzwald",
+    "type": "honey",
+    "region": "Baden-Württemberg",
+    "lat": 48.25,
+    "lng": 8.15,
+    "desc": "Verschiedene Honigsorten."
+  },
+  {
+    "name": "Schneckenfarm Harz",
+    "type": "snail",
+    "region": "Niedersachsen",
+    "lat": 51.80,
+    "lng": 10.35,
+    "desc": "Schnecken und Verkostung."
+  },
+  {
+    "name": "Käserei Eifel",
+    "type": "cheese",
+    "region": "Rheinland-Pfalz",
+    "lat": 50.25,
+    "lng": 6.85,
+    "desc": "Handwerkskäse."
+  },
+  {
+    "name": "Weingut Rheingau",
+    "type": "wine",
+    "region": "Hessen",
+    "lat": 50.05,
+    "lng": 8.05,
+    "desc": "Riesling und Touren."
+  }
+]

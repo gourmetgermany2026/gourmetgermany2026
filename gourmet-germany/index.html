@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Гурманские дороги Германии</title>
+
+  <link rel="stylesheet" href="./vendor/leaflet/leaflet.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #10161d;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    .bg {
+      position: fixed;
+      inset: 0;
+      background-color: #7cb342;
+      background-image:
+        linear-gradient(rgba(15, 30, 18, 0.2), rgba(10, 22, 12, 0.48)),
+        url('./assets/bg.png'),
+        linear-gradient(160deg, #9ccc65 0%, #689f38 55%, #33691e 100%);
+      background-position: center;
+      background-size: cover;
+      background-repeat: no-repeat;
+      z-index: 0;
+    }
+
+    #map {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: transparent;
+    }
+
+    .leaflet-container {
+      background: transparent !important;
+      outline: none;
+    }
+    .leaflet-control-attribution { display: none !important; }
+    .leaflet-control-zoom { display: none; }
+
+    .region-path {
+      fill: rgba(255, 255, 255, 0.05);
+      stroke: rgba(255, 255, 255, 0.85);
+      stroke-width: 1.05;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      transition: fill 0.25s ease, stroke 0.25s ease;
+      cursor: pointer;
+    }
+    .region-path:hover {
+      fill: rgba(255, 255, 255, 0.16);
+      stroke: rgba(255, 255, 255, 1);
+      stroke-width: 1.35;
+    }
+    .region-path.active {
+      fill: rgba(235, 242, 248, 0.88);
+      stroke: #ffffff;
+      stroke-width: 1.6;
+    }
+
+    .ui-top-left {
+      position: fixed;
+      top: 24px;
+      left: 24px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ui-select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      background-color: rgba(25, 40, 35, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: 999px;
+      color: #fff;
+      padding: 0 40px 0 18px;
+      font-size: 14px;
+      height: 42px;
+      line-height: 40px;
+      min-width: 240px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      background-image:
+        linear-gradient(45deg, transparent 50%, #fff 50%),
+        linear-gradient(135deg, #fff 50%, transparent 50%);
+      background-position:
+        calc(100% - 20px) 50%,
+        calc(100% - 14px) 50%;
+      background-size: 6px 6px, 6px 6px;
+      background-repeat: no-repeat;
+    }
+    .ui-select:focus { outline: none; }
+    .ui-select option {
+      background-color: #1e2a35;
+      color: #fff;
+    }
+
+    .ui-top-right {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 1000;
+    }
+    .btn-outline {
+      background: rgba(25, 40, 35, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: 999px;
+      color: #fff;
+      padding: 10px 28px;
+      font-size: 14px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: background 0.2s;
+    }
+    .btn-outline:hover { background: rgba(45, 65, 55, 0.85); }
+
+    .ui-bottom-left {
+      position: fixed;
+      bottom: 24px;
+      left: 24px;
+      z-index: 1000;
+    }
+
+    .marker-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: #fff;
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: rgba(18, 24, 30, 0.96);
+      color: #fff;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.15);
+    }
+    .leaflet-popup-tip { background: rgba(18, 24, 30, 0.96); }
+    .leaflet-popup-content { margin: 12px 14px; font-size: 13px; }
+    .popup-title { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+    .popup-type { font-size: 11px; color: #aaa; margin-bottom: 6px; }
+    .popup-desc { line-height: 1.4; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.55);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #1e2a35;
+      border: 1px solid rgba(255,255,255,.15);
+      border-radius: 16px;
+      padding: 24px;
+      width: 340px;
+      color: #fff;
+    }
+    .modal h3 { margin: 0 0 14px; font-size: 18px; }
+    .modal input, .modal select, .modal textarea {
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 9px 12px;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 8px;
+      background: rgba(255,255,255,.06);
+      color: #fff;
+      font-size: 14px;
+    }
+    .modal input::placeholder, .modal textarea::placeholder { color: #999; }
+    .modal select option { color: #222; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 6px; }
+    .modal-actions button {
+      flex: 1;
+      padding: 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.4);
+      cursor: pointer;
+      font-size: 14px;
+      background: transparent;
+      color: #fff;
+    }
+    .modal-actions .primary {
+      background: #fff;
+      color: #1a1a1a;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg"></div>
+<div id="map"></div>
+
+<div class="ui-top-left">
+  <select id="sel-region" class="ui-select">
+    <option value="all">Alle Bundesländer</option>
+  </select>
+  <select id="sel-category" class="ui-select">
+    <option value="all">Alle Kategorien</option>
+    <option value="cheese">Käse</option>
+    <option value="oyster">Austern</option>
+    <option value="wine">Wein</option>
+    <option value="honey">Honig</option>
+    <option value="snail">Schnecken</option>
+  </select>
+</div>
+
+<div class="ui-top-right">
+  <button class="btn-outline" id="btn-add">Hersteller hinzufügen</button>
+</div>
+
+<div class="ui-bottom-left">
+  <button class="btn-outline" id="btn-reset">Gesamte Karte ansehen</button>
+</div>
+
+<div class="modal-backdrop" id="modal-add">
+  <div class="modal">
+    <h3>Hersteller hinzufügen</h3>
+    <input id="f-name" placeholder="Name" />
+    <select id="f-type">
+      <option value="cheese">Käse</option>
+      <option value="oyster">Austern</option>
+      <option value="wine">Wein</option>
+      <option value="honey">Honig</option>
+      <option value="snail">Schnecken</option>
+    </select>
+    <select id="f-region"></select>
+    <input id="f-lat" placeholder="Breitengrad (z.B. 52.52)" />
+    <input id="f-lng" placeholder="Längengrad (z.B. 13.40)" />
+    <textarea id="f-desc" rows="2" placeholder="Beschreibung"></textarea>
+    <div class="modal-actions">
+      <button id="f-cancel">Abbrechen</button>
+      <button class="primary" id="f-save">Hinzufügen</button>
+    </div>
+  </div>
+</div>
+
+<script src="./vendor/leaflet/leaflet.js"></script>
+<script>
+  const map = L.map('map', {
+    center: [51.1, 10.4],
+    zoom: 6,
+    minZoom: 4.5,
+    maxZoom: 9.5,
+    zoomControl: false,
+    attributionControl: false
+  });
+
+  const defaultPlaces = [
+    { name: 'Molkerei Allgäu', type: 'cheese', region: 'Bayern', lat: 47.75, lng: 10.35, desc: 'Käse aus Rohmilch, Führungen.' },
+    { name: 'Weingut Mosel', type: 'wine', region: 'Rheinland-Pfalz', lat: 49.95, lng: 7.10, desc: 'Lokale Weine, Weinbergtouren.' },
+    { name: 'Austernfarm Nordsee', type: 'oyster', region: 'Schleswig-Holstein', lat: 54.35, lng: 8.75, desc: 'Frische Austern, Verkostung.' },
+    { name: 'Imkerei Schwarzwald', type: 'honey', region: 'Baden-Württemberg', lat: 48.25, lng: 8.15, desc: 'Verschiedene Honigsorten.' },
+    { name: 'Schneckenfarm Harz', type: 'snail', region: 'Niedersachsen', lat: 51.80, lng: 10.35, desc: 'Schnecken und Verkostung.' },
+    { name: 'Käserei Eifel', type: 'cheese', region: 'Rheinland-Pfalz', lat: 50.25, lng: 6.85, desc: 'Handwerkskäse.' },
+    { name: 'Weingut Rheingau', type: 'wine', region: 'Hessen', lat: 50.05, lng: 8.05, desc: 'Riesling und Touren.' }
+  ];
+
+  let places = [...defaultPlaces];
+  const markers = [];
+  const iconMap = {
+    cheese: { color: '#e0a800', emoji: '🧀' },
+    oyster: { color: '#3b7dd8', emoji: '🦪' },
+    wine: { color: '#8e2f5a', emoji: '🍷' },
+    honey: { color: '#d9822b', emoji: '🍯' },
+    snail: { color: '#4c8c4a', emoji: '🐌' }
+  };
+
+  function makeIcon(type) {
+    const cfg = iconMap[type] || { color: '#333', emoji: '•' };
+    return L.divIcon({
+      className: 'custom-marker',
+      html: `<div class="marker-dot" style="background:${cfg.color}">${cfg.emoji}</div>`,
+      iconSize: [24, 24],
+      iconAnchor: [12, 12]
+    });
+  }
+
+  function typeLabel(t) {
+    return { cheese: 'Käse', oyster: 'Austern', wine: 'Wein', honey: 'Honig', snail: 'Schnecken' }[t] || t;
+  }
+
+  const GERMANY_STATES = [
+    'Baden-Württemberg', 'Bayern', 'Berlin', 'Brandenburg', 'Bremen',
+    'Hamburg', 'Hessen', 'Mecklenburg-Vorpommern', 'Niedersachsen',
+    'Nordrhein-Westfalen', 'Rheinland-Pfalz', 'Saarland', 'Sachsen',
+    'Sachsen-Anhalt', 'Schleswig-Holstein', 'Thüringen'
+  ];
+
+  const selRegion = document.getElementById('sel-region');
+  const selCategory = document.getElementById('sel-category');
+  const fRegion = document.getElementById('f-region');
+
+  GERMANY_STATES.forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name; opt.textContent = name;
+    selRegion.appendChild(opt);
+
+    const opt2 = document.createElement('option');
+    opt2.value = name; opt2.textContent = name;
+    fRegion.appendChild(opt2);
+  });
+
+  const LAND_BY_CODE = {
+    'DE-BW': 'Baden-Württemberg', 'DE-BY': 'Bayern', 'DE-BE': 'Berlin',
+    'DE-BB': 'Brandenburg', 'DE-HB': 'Bremen', 'DE-HH': 'Hamburg',
+    'DE-HE': 'Hessen', 'DE-MV': 'Mecklenburg-Vorpommern', 'DE-NI': 'Niedersachsen',
+    'DE-NW': 'Nordrhein-Westfalen', 'DE-RP': 'Rheinland-Pfalz', 'DE-SL': 'Saarland',
+    'DE-SN': 'Sachsen', 'DE-ST': 'Sachsen-Anhalt', 'DE-SH': 'Schleswig-Holstein',
+    'DE-TH': 'Thüringen'
+  };
+
+  const LAND_ALIASES = {
+    'baden-württemberg': 'Baden-Württemberg', 'baden-wuerttemberg': 'Baden-Württemberg',
+    'bavaria': 'Bayern', 'bayern': 'Bayern', 'berlin': 'Berlin', 'brandenburg': 'Brandenburg',
+    'bremen': 'Bremen', 'hamburg': 'Hamburg', 'hesse': 'Hessen', 'hessen': 'Hessen',
+    'lower saxony': 'Niedersachsen', 'niedersachsen': 'Niedersachsen',
+    'mecklenburg-vorpommern': 'Mecklenburg-Vorpommern',
+    'mecklenburg-western pomerania': 'Mecklenburg-Vorpommern',
+    'north rhine-westphalia': 'Nordrhein-Westfalen', 'nordrhein-westfalen': 'Nordrhein-Westfalen',
+    'rhineland-palatinate': 'Rheinland-Pfalz', 'rheinland-pfalz': 'Rheinland-Pfalz',
+    'saarland': 'Saarland', 'saxony': 'Sachsen', 'sachsen': 'Sachsen',
+    'saxony-anhalt': 'Sachsen-Anhalt', 'sachsen-anhalt': 'Sachsen-Anhalt',
+    'schleswig-holstein': 'Schleswig-Holstein', 'thuringia': 'Thüringen',
+    'thüringen': 'Thüringen', 'thueringen': 'Thüringen'
+  };
+
+  function resolveLandName(props) {
+    if (!props) return null;
+    for (const key of Object.keys(props)) {
+      const val = props[key];
+      if (typeof val === 'string') {
+        const up = val.trim().toUpperCase();
+        if (LAND_BY_CODE[up]) return LAND_BY_CODE[up];
+      }
+    }
+    for (const key of Object.keys(props)) {
+      const val = props[key];
+      if (typeof val === 'string') {
+        const low = val.trim().toLowerCase();
+        if (LAND_ALIASES[low]) return LAND_ALIASES[low];
+        const found = Object.keys(LAND_ALIASES).find(k => low.includes(k));
+        if (found) return LAND_ALIASES[found];
+      }
+    }
+    return null;
+  }
+
+  const regionLayers = {};
+  let allBounds = null;
+  let currentRegion = 'all';
+
+  function loadPlaces() {
+    fetch('./data/places.json')
+      .then(r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(data => {
+        if (Array.isArray(data) && data.length) places = data;
+        renderPlaces();
+      })
+      .catch(() => renderPlaces());
+  }
+
+  function loadGeo() {
+    // Сначала пробуем локальный файл, затем резервные CDN
+    const urls = [
+      './data/germany-adm1.geojson',
+      'https://cdn.jsdelivr.net/gh/wmgeolab/geoBoundaries@9469f09/releaseData/gbOpen/DEU/ADM1/geoBoundaries-DEU-ADM1_simplified.geojson',
+      'https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/georef-germany-land/exports/geojson',
+      'https://raw.githubusercontent.com/wmgeolab/geoBoundaries/9469f09/releaseData/gbOpen/DEU/ADM1/geoBoundaries-DEU-ADM1_simplified.geojson'
+    ];
+
+    function tryNext(idx) {
+      if (idx >= urls.length) return;
+      fetch(urls[idx])
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(geojson => initRegions(geojson))
+        .catch(() => tryNext(idx + 1));
+    }
+    tryNext(0);
+  }
+
+  function initRegions(geojson) {
+    const mapped = [];
+    geojson.features.forEach(feature => {
+      const deName = resolveLandName(feature.properties);
+      if (!deName) return;
+      mapped.push({
+        feature: { ...feature, properties: { ...feature.properties, _deName: deName } },
+        deName
+      });
+    });
+
+    if (mapped.length === 0) {
+      L.geoJSON(geojson, { style: () => ({ className: 'region-path' }) }).addTo(map);
+      allBounds = L.geoJSON(geojson).getBounds();
+      map.fitBounds(allBounds, { padding: [5, 5] });
+      renderPlaces();
+      return;
+    }
+
+    const uniqueMap = new Map();
+    mapped.forEach(item => { if (!uniqueMap.has(item.deName)) uniqueMap.set(item.deName, item); });
+    const unique = [...uniqueMap.values()];
+    const normalizedGeo = { type: 'FeatureCollection', features: unique.map(item => item.feature) };
+
+    L.geoJSON(normalizedGeo, {
+      style: () => ({ className: 'region-path' }),
+      onEachFeature: (feature, layer) => {
+        const deName = feature.properties._deName;
+        regionLayers[deName] = { layer, name: deName };
+        layer.on('click', () => selectRegion(deName));
+      }
+    }).addTo(map);
+
+    allBounds = L.geoJSON(normalizedGeo).getBounds();
+    map.fitBounds(allBounds, { padding: [5, 5] });
+    renderPlaces();
+  }
+
+  function selectRegion(name) {
+    currentRegion = name || 'all';
+    Object.entries(regionLayers).forEach(([key, obj]) => {
+      const el = obj.layer.getElement();
+      if (!el) return;
+      el.classList.toggle('active', key === currentRegion && currentRegion !== 'all');
+    });
+    if ([...selRegion.options].some(o => o.value === currentRegion)) {
+      selRegion.value = currentRegion;
+    } else {
+      selRegion.value = 'all';
+    }
+    if (currentRegion === 'all') {
+      if (allBounds) map.fitBounds(allBounds, { padding: [5, 5] });
+    } else if (regionLayers[currentRegion]) {
+      map.fitBounds(regionLayers[currentRegion].layer.getBounds(), { padding: [20, 20], maxZoom: 7.5 });
+    }
+    renderPlaces();
+  }
+
+  function renderPlaces() {
+    const catFilter = String(selCategory.value || 'all');
+    markers.forEach(m => map.removeLayer(m));
+    markers.length = 0;
+    places
+      .filter(p => currentRegion === 'all' || p.region === currentRegion)
+      .filter(p => catFilter === 'all' || p.type === catFilter)
+      .forEach(p => {
+        const m = L.marker([p.lat, p.lng], { icon: makeIcon(p.type) })
+          .addTo(map)
+          .bindPopup(`<div class="popup-title">${p.name}</div>
+                      <div class="popup-type">${typeLabel(p.type)}</div>
+                      <div class="popup-desc">${p.desc}</div>`);
+        markers.push(m);
+      });
+  }
+
+  selRegion.addEventListener('change', e => selectRegion(e.target.value));
+  selCategory.addEventListener('change', renderPlaces);
+  document.getElementById('btn-reset').addEventListener('click', () => selectRegion('all'));
+
+  const modal = document.getElementById('modal-add');
+  document.getElementById('btn-add').addEventListener('click', () => modal.classList.add('open'));
+  document.getElementById('f-cancel').addEventListener('click', () => modal.classList.remove('open'));
+  modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+
+  document.getElementById('f-save').addEventListener('click', () => {
+    const name = document.getElementById('f-name').value.trim();
+    const type = document.getElementById('f-type').value;
+    const region = document.getElementById('f-region').value;
+    const lat = parseFloat(document.getElementById('f-lat').value);
+    const lng = parseFloat(document.getElementById('f-lng').value);
+    const desc = document.getElementById('f-desc').value.trim();
+    if (!name || isNaN(lat) || isNaN(lng)) {
+      alert('Bitte Name, Breiten- und Längengrad ausfüllen');
+      return;
+    }
+    places.push({ name, type, region, lat, lng, desc });
+    renderPlaces();
+    modal.classList.remove('open');
+    map.setView([lat, lng], 7);
+  });
+
+  loadPlaces();
+  loadGeo();
+</script>
+
+</body>
+</html>
