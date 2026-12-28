@@ -78,40 +78,51 @@
       stroke-width: 1.6;
     }
 
-    .ui-top-left {
+    .map-filters {
+      width: max-content;
       position: fixed;
-      top: 24px;
-      left: 24px;
       z-index: 1000;
+      left: 50%;
+      transform: translateX(-50%);
+      top: 20px;
       display: flex;
-      flex-direction: column;
-      gap: 10px;
+      align-items: center;
+      gap: 6px;
+      padding: 7px;
+      border-radius: 30px;
+      border: 1px solid #ffffff59;
+      background: rgba(18, 42, 37, .88);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 6px 24px #102e2929;
+      color: white;
+    }
+    .ui-select, #btn-reset {
+      appearance: none;
+      height: 44px;
+      border: 0;
+      border-radius: 24px;
+      background-color: #ffffff14;
+      color: inherit;
+      font: 500 14px system-ui, sans-serif;
+      cursor: pointer;
     }
     .ui-select {
-      appearance: none;
-      -webkit-appearance: none;
-      -moz-appearance: none;
-      background-color: rgba(25, 40, 35, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.6);
-      border-radius: 999px;
-      color: #fff;
-      padding: 0 40px 0 18px;
-      font-size: 14px;
-      height: 42px;
-      line-height: 40px;
-      min-width: 240px;
-      cursor: pointer;
-      backdrop-filter: blur(6px);
-      background-image:
-        linear-gradient(45deg, transparent 50%, #fff 50%),
-        linear-gradient(135deg, #fff 50%, transparent 50%);
-      background-position:
-        calc(100% - 20px) 50%,
-        calc(100% - 14px) 50%;
-      background-size: 6px 6px, 6px 6px;
+      padding: 0 34px 0 16px;
+      min-width: 0;
+      text-overflow: ellipsis;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='white' stroke-width='1.7'/%3E%3C/svg%3E");
+      background-position: right 13px center;
       background-repeat: no-repeat;
     }
-    .ui-select:focus { outline: none; }
+    #producer-count {
+      padding: 0 12px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      color: #e4eee6;
+    }
+    #btn-reset { width: 44px; display: grid; place-items: center; }
+    .map-filters :is(button,select):hover { background-color: #ffffff28; }
+    .map-filters :focus-visible { outline: 2px solid #ffdc94; }
     .ui-select option {
       background-color: #1e2a35;
       color: #fff;
@@ -146,12 +157,7 @@
       z-index: 1000;
     }
 
-    .ui-bottom-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: calc(100vw - 90px); }
-    .ui-bottom-left a { padding: 10px 16px; text-underline-offset: 3px; }
-    @media (max-width: 480px) {
-      .ui-bottom-left { flex-direction: column; align-items: flex-start; }
-      .ui-bottom-left .btn-outline { padding: 8px 14px; }
-    }
+    .ui-bottom-left a { display: block; padding: 9px 16px; text-underline-offset: 3px; }
 
     .leaflet-marker-icon.place-cluster {
       display: grid;
@@ -261,14 +267,40 @@
       color: #1a1a1a;
       font-weight: 600;
     }
-    @media (max-width: 560px) {
-      .ui-top-left { top: 12px; left: 12px; gap: 6px; }
+    @media (max-width: 1120px) {
       .ui-top-right { top: 12px; right: 12px; }
-      .ui-bottom-left { bottom: 12px; left: 12px; }
-      .ui-select { min-width: 0; width: min(240px, 100vw - 86px); }
-      #btn-add { width: 42px; height: 42px; padding: 0; font-size: 0; }
-      #btn-add::before { content: '👤+'; font-size: 20px; }
-      .leaflet-bottom.leaflet-right .leaflet-control-zoom { margin: 0 12px 12px 0; }
+      #btn-add { width: 44px; height: 44px; padding: 0; font-size: 0; }
+      #btn-add::before { content: '+'; font-size: 24px; }
+    }
+    @media (max-width: 820px), (max-height: 500px) {
+      :root { --dock: calc(12px + env(safe-area-inset-bottom)); }
+      .map-filters { top: auto; bottom: var(--dock); max-width: calc(100vw - 24px); }
+      .ui-bottom-left { bottom: calc(var(--dock) + 70px); left: 12px; }
+      .leaflet-bottom.leaflet-right .leaflet-control-zoom {
+        margin: 0 12px calc(var(--dock) + 70px) 0;
+      }
+    }
+    @media (max-width: 690px) {
+      html[data-catalog="local"] { --dock-height: 120px; }
+      html[data-catalog="local"] .map-filters {
+        display: grid;
+        width: min(440px, 100vw - 20px);
+        grid-template-columns: minmax(0, 1fr) auto 44px;
+        border-radius: 24px;
+      }
+      #sel-region { grid-column: 1 / 3; }
+      #btn-reset { grid-column: 3; grid-row: 1; }
+      #producer-count { grid-column: 2 / 4; font-size: 12px; padding: 0 6px; max-width: 145px; }
+      .ui-select { font-size: 13px; padding-left: 12px; }
+      .ui-bottom-left { bottom: calc(var(--dock) + var(--dock-height, 70px)); }
+      .leaflet-bottom.leaflet-right .leaflet-control-zoom {
+        margin-bottom: calc(var(--dock) + var(--dock-height, 70px));
+      }
+    }
+    @media (max-height: 500px) {
+      .ui-bottom-left { top: 10px; bottom: auto; }
+      .leaflet-bottom.leaflet-right .leaflet-control-zoom { margin-bottom: 12px; }
+      .map-filters { max-width: calc(100vw - 138px); }
     }
   </style>
 </head>
@@ -281,11 +313,11 @@
   <a href="">Erneut versuchen</a>
 </div>
 
-<div class="ui-top-left">
-  <select id="sel-region" class="ui-select">
+<div class="map-filters" role="group" aria-label="Kartenfilter">
+  <select aria-label="Bundesland" id="sel-region" class="ui-select">
     <option value="all">Alle Bundesländer</option>
   </select>
-  <select id="sel-category" class="ui-select">
+  <select aria-label="Kategorie" id="sel-category" class="ui-select">
     <option value="all">Alle Kategorien</option>
     <option value="cheese">Käse</option>
     <option value="oyster">Austern</option>
@@ -293,6 +325,12 @@
     <option value="honey">Honig</option>
     <option value="snail">Schnecken</option>
   </select>
+  <output id="producer-count" for="sel-region sel-category" aria-live="polite" hidden></output>
+  <button id="btn-reset" title="Filter und Karte zurücksetzen" aria-label="Filter und Karte zurücksetzen">
+    <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 4v6h6M3.5 10a9 9 0 1 1 1 7"/>
+    </svg>
+  </button>
 </div>
 
 <div class="ui-top-right">
@@ -300,7 +338,6 @@
 </div>
 
 <div class="ui-bottom-left">
-  <button class="btn-outline" id="btn-reset">Gesamte Karte ansehen</button>
   <a class="btn-outline" href="./impressum.html">Impressum</a>
 </div>
 
@@ -557,10 +594,15 @@
     } else {
       selRegion.value = 'all';
     }
-    if (currentRegion === 'all') {
-      if (allBounds) map.fitBounds(allBounds, { padding: [5, 5] });
-    } else if (regionLayers[currentRegion]) {
-      map.fitBounds(regionLayers[currentRegion].getBounds(), { padding: [28, 28] });
+    const bounds = currentRegion === 'all' ? allBounds : regionLayers[currentRegion]?.getBounds();
+    if (bounds) {
+      const panel = document.querySelector('.map-filters').getBoundingClientRect();
+      const bottom = panel.top > innerHeight / 2;
+      const gap = currentRegion === 'all' ? 8 : 20;
+      map.fitBounds(bounds, {
+        paddingTopLeft: [gap, bottom ? gap : panel.bottom + gap],
+        paddingBottomRight: [gap, bottom ? innerHeight - panel.top + gap : gap]
+      });
     }
     renderPlaces();
   }
@@ -638,12 +680,20 @@
         return L.marker([p.lat, p.lng], { icon: makeIcon(p.type), title: p.name })
           .on('click', () => openPlace(p));
       });
+    const counter = document.getElementById('producer-count');
+    counter.hidden = places.length === 0;
+    counter.textContent = markers.length === 0
+      ? 'Keine Hersteller gefunden'
+      : markers.length + ' Hersteller gefunden';
     placeClusters.addLayers(markers);
   }
 
   selRegion.addEventListener('change', e => selectRegion(e.target.value));
   selCategory.addEventListener('change', renderPlaces);
-  document.getElementById('btn-reset').addEventListener('click', () => selectRegion('all'));
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    selCategory.value = 'all';
+    selectRegion('all');
+  });
 
   const modal = document.getElementById('modal-add');
   document.getElementById('btn-add').addEventListener('click', () => modal.classList.add('open'));
