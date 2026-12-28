@@ -24,13 +24,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build optimized site
+        run: |
+          python -m pip install --only-binary=:all: Pillow==12.2.0 shapely==2.1.2
+          python scripts/build_pages.py _site
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: '_site'
           include-hidden-files: true
 
       - name: Deploy to GitHub Pages

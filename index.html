@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-catalog="local">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Гурманские дороги Германии</title>
+  <title>Genussrouten durch Deutschland</title>
+  <meta name="description" content="Entdecken Sie Käsereien, Weingüter, Imkereien, Austern- und Schneckenfarmen auf der interaktiven Deutschlandkarte. Filtern Sie nach Bundesland und Kategorie." />
 
   <link rel="stylesheet" href="./vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="./vendor/markercluster/MarkerCluster.css" />
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -43,7 +45,24 @@
       outline: none;
     }
     .leaflet-control-attribution { display: none !important; }
-    .leaflet-control-zoom { display: none; }
+    .leaflet-bottom.leaflet-right .leaflet-control-zoom {
+      margin: 0 24px 24px 0;
+      border: 1px solid rgba(255,255,255,.6);
+      border-radius: 22px;
+      overflow: hidden;
+      backdrop-filter: blur(6px);
+    }
+    .leaflet-control-zoom.leaflet-bar a {
+      width: 42px;
+      height: 42px;
+      line-height: 42px;
+      background: rgba(25,40,35,.82);
+      color: white;
+      border-radius: 0;
+    }
+    .leaflet-control-zoom.leaflet-bar a:hover { background: #304c40; }
+    .leaflet-control-zoom.leaflet-bar a.leaflet-disabled { color: #99aaa1; }
+    .leaflet-control-zoom a:focus-visible { outline: 2px solid white; outline-offset: -4px; }
 
     .region-path {
       fill: rgba(255, 255, 255, 0.05);
@@ -52,12 +71,6 @@
       stroke-linejoin: round;
       stroke-linecap: round;
       transition: fill 0.25s ease, stroke 0.25s ease;
-      cursor: pointer;
-    }
-    .region-path:hover {
-      fill: rgba(255, 255, 255, 0.16);
-      stroke: rgba(255, 255, 255, 1);
-      stroke-width: 1.35;
     }
     .region-path.active {
       fill: rgba(235, 242, 248, 0.88);
@@ -104,6 +117,9 @@
       color: #fff;
     }
 
+    html[data-catalog="empty"] .ui-top-right,
+    html[data-catalog="empty"] #sel-category { display: none; }
+
     .ui-top-right {
       position: fixed;
       top: 24px;
@@ -130,6 +146,18 @@
       z-index: 1000;
     }
 
+    .leaflet-marker-icon.place-cluster {
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(20, 64, 50, .91);
+      color: white;
+      font: 700 15px system-ui, sans-serif;
+      border: 2px solid white;
+      box-shadow: 0 0 0 5px rgba(181, 220, 184, .38), 0 3px 10px rgba(0,0,0,.4);
+    }
+    .place-cluster:hover, .place-cluster:focus-visible { background: #327353; }
+
     .marker-dot {
       width: 24px;
       height: 24px;
@@ -143,17 +171,41 @@
       color: #fff;
     }
 
-    .leaflet-popup-content-wrapper {
-      background: rgba(18, 24, 30, 0.96);
-      color: #fff;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,.15);
+    #place-card {
+      width: min(520px, 92vw); max-height: 88dvh; padding: 0;
+      border: none; border-radius: 18px; color: #172f28;
+      box-shadow: 0 20px 70px #0005; overflow: auto; overscroll-behavior: contain;
     }
-    .leaflet-popup-tip { background: rgba(18, 24, 30, 0.96); }
-    .leaflet-popup-content { margin: 12px 14px; font-size: 13px; }
-    .popup-title { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
-    .popup-type { font-size: 11px; color: #aaa; margin-bottom: 6px; }
-    .popup-desc { line-height: 1.4; }
+    #place-card::backdrop { background: rgba(8,21,21,.62); }
+    #place-card.with-photos { width: min(880px, 92vw); }
+    .with-photos .place-layout { display: grid; grid-template-columns: 40% 1fr; }
+    .place-info { padding: 48px 36px 36px; overflow-wrap: anywhere; min-width: 0; }
+    .place-info small { color: #456b5c; font-weight: 600; }
+    .place-info h2 { font-size: clamp(24px, 3vw, 32px); line-height: 1.15; margin: 12px 0; }
+    .place-info p { color: #45554f; line-height: 1.6; white-space: pre-line; margin: 20px 0 0; }
+    .place-info a { color: #126344; text-underline-offset: 4px; font-weight: 600; }
+    .place-info a:not([hidden]) { display: inline-block; margin-top: 24px; }
+    #place-card button {
+      border: none; cursor: pointer; border-radius: 50%; width: 40px; height: 40px;
+      background: #fffffff0; color: #173d32; font: 26px/1 system-ui; padding: 0;
+    }
+    #place-card button:hover { background: #e4efe9; }
+    #place-close { position: absolute; right: 10px; top: 10px; z-index: 2; }
+    #gallery { position: relative; min-height: 380px; background: #e3ebe5; touch-action: pan-y; }
+    #gallery img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+    #gallery-nav button { position: absolute; top: calc(50% - 20px); }
+    #previous { left: 10px; }
+    #next { right: 10px; }
+    #photo-count {
+      position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+      background: #102b23c9; color: white; border-radius: 20px; padding: 5px 13px; font-size: 13px;
+    }
+    @media (max-width: 640px) {
+      .with-photos .place-layout { display: block; }
+      #gallery { min-height: 0; height: min(34dvh, 280px); }
+      .place-info { padding: 48px 24px 28px; }
+      .with-photos .place-info { padding-top: 24px; }
+    }
 
     .modal-backdrop {
       position: fixed;
@@ -202,12 +254,25 @@
       color: #1a1a1a;
       font-weight: 600;
     }
+    @media (max-width: 560px) {
+      .ui-top-left { top: 12px; left: 12px; gap: 6px; }
+      .ui-top-right { top: 12px; right: 12px; }
+      .ui-bottom-left { bottom: 12px; left: 12px; }
+      .ui-select { min-width: 0; width: min(240px, 100vw - 86px); }
+      #btn-add { width: 42px; height: 42px; padding: 0; font-size: 0; }
+      #btn-add::before { content: '👤+'; font-size: 20px; }
+      .leaflet-bottom.leaflet-right .leaflet-control-zoom { margin: 0 12px 12px 0; }
+    }
   </style>
 </head>
 <body>
 
 <div class="bg"></div>
 <div id="map"></div>
+<div id="places-error" hidden role="alert" style="position:fixed;bottom:80px;left:50%;transform:translateX(-50%);z-index:1100;background:white;color:#222;padding:12px;border-radius:8px">
+  <span>Die Orte konnten nicht geladen werden.</span>
+  <a href="">Erneut versuchen</a>
+</div>
 
 <div class="ui-top-left">
   <select id="sel-region" class="ui-select">
@@ -224,12 +289,33 @@
 </div>
 
 <div class="ui-top-right">
-  <button class="btn-outline" id="btn-add">Hersteller hinzufügen</button>
+  <button class="btn-outline" id="btn-add" aria-label="Hersteller hinzufügen" title="Hersteller hinzufügen">Hersteller hinzufügen</button>
 </div>
 
 <div class="ui-bottom-left">
   <button class="btn-outline" id="btn-reset">Gesamte Karte ansehen</button>
 </div>
+
+<dialog id="place-card" aria-labelledby="place-name">
+  <button id="place-close" aria-label="Schließen" autofocus>×</button>
+  <div class="place-layout">
+    <div id="gallery" hidden>
+      <img alt="" draggable="false">
+      <div id="gallery-nav" hidden>
+        <button id="previous" aria-label="Vorheriges Foto">‹</button>
+        <button id="next" aria-label="Nächstes Foto">›</button>
+        <span id="photo-count" aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="place-info">
+      <small id="place-meta"></small>
+      <h2 id="place-name"></h2>
+      <div id="place-address"></div>
+      <p id="place-description"></p>
+      <a id="place-site" target="_blank" rel="noopener noreferrer" hidden></a>
+    </div>
+  </div>
+</dialog>
 
 <div class="modal-backdrop" id="modal-add">
   <div class="modal">
@@ -254,18 +340,42 @@
 </div>
 
 <script src="./vendor/leaflet/leaflet.js"></script>
+<script src="./vendor/markercluster/leaflet.markercluster.js"></script>
 <script>
   const map = L.map('map', {
     center: [51.1, 10.4],
     zoom: 6,
-    minZoom: 4.5,
+    zoomSnap: 0.25,
+    // MarkerCluster traverses integer levels starting at minZoom.
+    minZoom: 4,
     maxZoom: 9.5,
     zoomControl: false,
     attributionControl: false
   });
 
+  L.control.zoom({
+    position: 'bottomright',
+    zoomInTitle: 'Vergrößern',
+    zoomOutTitle: 'Verkleinern'
+  }).addTo(map);
+
   let places = [];
-  const markers = [];
+  const placeClusters = L.markerClusterGroup({
+    maxClusterRadius: 54,
+    showCoverageOnHover: false,
+    spiderfyDistanceMultiplier: 1.4,
+    spiderLegPolylineOptions: { color: '#fff', weight: 2, opacity: 0.85 },
+    iconCreateFunction(cluster) {
+      const count = cluster.getChildCount();
+      const emoji = iconMap[selCategory.value]?.emoji || '';
+      const size = (count < 10 ? 36 : count < 100 ? 44 : 52) + (emoji ? 10 : 0);
+      return L.divIcon({
+        className: 'place-cluster',
+        iconSize: [size, size],
+        html: `<span aria-label="${count} Orte anzeigen">${emoji}${count}</span>`
+      });
+    }
+  }).addTo(map);
   const iconMap = {
     cheese: { color: '#e0a800', emoji: '🧀' },
     oyster: { color: '#3b7dd8', emoji: '🦪' },
@@ -335,6 +445,8 @@
 
   function resolveLandName(props) {
     if (!props) return null;
+    const name = Array.isArray(props.lan_name) ? props.lan_name[0] : props.lan_name;
+    if (GERMANY_STATES.includes(name)) return name;
     for (const key of Object.keys(props)) {
       const val = props[key];
       if (typeof val === 'string') {
@@ -358,21 +470,42 @@
   let allBounds = null;
   let currentRegion = 'all';
 
+  const placesError = document.getElementById('places-error');
+
+  function showPlacesError(error) {
+    console.error('places.json', error);
+    placesError.hidden = false;
+  }
+
+  function displayPlaces(data) {
+    if (!Array.isArray(data)) throw new Error('Expected a list of places');
+    places = data;
+    renderPlaces();
+    placesError.hidden = true;
+  }
+
   function loadPlaces() {
-    fetch('./data/places.json', { cache: 'no-store' })
+    if (location.protocol === 'file:') {
+      placesError.querySelector('span').textContent = 'Für die Karte wird ein lokaler Webserver benötigt.';
+      const link = placesError.querySelector('a');
+      link.href = 'http://127.0.0.1:8765/';
+      link.textContent = 'Karte im Browser öffnen';
+      placesError.hidden = false;
+      return;
+    }
+    const catalog = document.documentElement.dataset.catalog === 'local'
+      ? './local/places.json' : './data/places.json';
+    fetch(catalog, { cache: 'no-store' })
       .then(r => {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       })
-      .then(data => {
-        if (Array.isArray(data)) places = data;
-        renderPlaces();
-      })
-      .catch(() => renderPlaces());
+      .then(displayPlaces)
+      .catch(showPlacesError);
   }
 
   function loadGeo() {
-    // Сначала пробуем локальный файл, затем резервные CDN
+    // Try the local GeoJSON file first, then fall back to remote sources.
     const urls = [
       './data/germany-adm1.geojson',
       'https://cdn.jsdelivr.net/gh/wmgeolab/geoBoundaries@9469f09/releaseData/gbOpen/DEU/ADM1/geoBoundaries-DEU-ADM1_simplified.geojson',
@@ -391,47 +524,23 @@
   }
 
   function initRegions(geojson) {
-    const mapped = [];
-    geojson.features.forEach(feature => {
-      const deName = resolveLandName(feature.properties);
-      if (!deName) return;
-      mapped.push({
-        feature: { ...feature, properties: { ...feature.properties, _deName: deName } },
-        deName
-      });
-    });
-
-    if (mapped.length === 0) {
-      L.geoJSON(geojson, { style: () => ({ className: 'region-path' }) }).addTo(map);
-      allBounds = L.geoJSON(geojson).getBounds();
-      map.fitBounds(allBounds, { padding: [5, 5] });
-      renderPlaces();
-      return;
-    }
-
-    const uniqueMap = new Map();
-    mapped.forEach(item => { if (!uniqueMap.has(item.deName)) uniqueMap.set(item.deName, item); });
-    const unique = [...uniqueMap.values()];
-    const normalizedGeo = { type: 'FeatureCollection', features: unique.map(item => item.feature) };
-
-    L.geoJSON(normalizedGeo, {
-      style: () => ({ className: 'region-path' }),
+    const regions = L.geoJSON(geojson, {
+      interactive: false,
+      style: { className: 'region-path' },
       onEachFeature: (feature, layer) => {
-        const deName = feature.properties._deName;
-        regionLayers[deName] = { layer, name: deName };
-        layer.on('click', () => selectRegion(deName));
+        const name = resolveLandName(feature.properties);
+        if (name) regionLayers[name] = layer;
       }
     }).addTo(map);
 
-    allBounds = L.geoJSON(normalizedGeo).getBounds();
-    map.fitBounds(allBounds, { padding: [5, 5] });
-    renderPlaces();
+    allBounds = regions.getBounds();
+    selectRegion(selRegion.value);
   }
 
   function selectRegion(name) {
     currentRegion = name || 'all';
-    Object.entries(regionLayers).forEach(([key, obj]) => {
-      const el = obj.layer.getElement();
+    Object.entries(regionLayers).forEach(([key, layer]) => {
+      const el = layer.getElement();
       if (!el) return;
       el.classList.toggle('active', key === currentRegion && currentRegion !== 'all');
     });
@@ -443,26 +552,85 @@
     if (currentRegion === 'all') {
       if (allBounds) map.fitBounds(allBounds, { padding: [5, 5] });
     } else if (regionLayers[currentRegion]) {
-      map.fitBounds(regionLayers[currentRegion].layer.getBounds(), { padding: [20, 20], maxZoom: 7.5 });
+      map.fitBounds(regionLayers[currentRegion].getBounds(), { padding: [28, 28] });
     }
     renderPlaces();
   }
 
+  const card = document.getElementById('place-card');
+  const gallery = document.getElementById('gallery');
+  const photo = gallery.querySelector('img');
+  const site = document.getElementById('place-site');
+  let photos = [];
+  let photoIndex = 0;
+
+  function showPhoto(index) {
+    gallery.hidden = photos.length === 0;
+    card.classList.toggle('with-photos', !gallery.hidden);
+    document.getElementById('gallery-nav').hidden = photos.length < 2;
+    if (!photos.length) {
+      photo.removeAttribute('src');
+      return;
+    }
+    photoIndex = (index + photos.length) % photos.length;
+    photo.alt = document.getElementById('place-name').textContent + ' – Foto ' + (photoIndex + 1);
+    photo.src = photos[photoIndex];
+    document.getElementById('photo-count').textContent = (photoIndex + 1) + ' / ' + photos.length;
+  }
+
+  photo.onerror = () => {
+    photos.splice(photoIndex, 1);
+    showPhoto(photoIndex);
+  };
+  document.getElementById('previous').onclick = () => showPhoto(photoIndex - 1);
+  document.getElementById('next').onclick = () => showPhoto(photoIndex + 1);
+  document.getElementById('place-close').onclick = () => card.close();
+  card.onclick = event => { if (event.target === card) card.close(); };
+  card.onkeydown = event => {
+    if (photos.length < 2) return;
+    if (event.key === 'ArrowLeft') showPhoto(photoIndex - 1);
+    if (event.key === 'ArrowRight') showPhoto(photoIndex + 1);
+  };
+  let touchStart;
+  gallery.ontouchstart = event => { touchStart = event.touches[0].clientX; };
+  gallery.ontouchend = event => {
+    const dx = event.changedTouches[0].clientX - touchStart;
+    if (photos.length > 1 && Math.abs(dx) > 45) showPhoto(photoIndex + Math.sign(dx));
+  };
+
+  function openPlace(place) {
+    document.getElementById('place-meta').textContent = typeLabel(place.type) + ' · ' + place.region;
+    document.getElementById('place-name').textContent = place.name;
+    document.getElementById('place-address').textContent = place.address || '';
+    document.getElementById('place-description').textContent = place.desc || '';
+    site.hidden = true;
+    site.removeAttribute('href');
+    if (URL.canParse(place.website)) {
+      const url = new URL(place.website);
+      if (['https:', 'http:'].includes(url.protocol)) {
+        site.href = url.href;
+        site.textContent = url.hostname.replace(/^www[.]/, '') + ' ↗';
+        site.hidden = false;
+      }
+    }
+    photos = Array.isArray(place.photos) ? place.photos.filter(src =>
+      typeof src === 'string' && /^(?:https:\/\/|(?:[.]\/)?assets\/)/i.test(src)) : [];
+    showPhoto(0);
+    card.showModal();
+    card.scrollTop = 0;
+  }
+
   function renderPlaces() {
     const catFilter = String(selCategory.value || 'all');
-    markers.forEach(m => map.removeLayer(m));
-    markers.length = 0;
-    places
+    placeClusters.clearLayers();
+    const markers = places
       .filter(p => currentRegion === 'all' || p.region === currentRegion)
       .filter(p => catFilter === 'all' || p.type === catFilter)
-      .forEach(p => {
-        const m = L.marker([p.lat, p.lng], { icon: makeIcon(p.type) })
-          .addTo(map)
-          .bindPopup(`<div class="popup-title">${p.name}</div>
-                      <div class="popup-type">${typeLabel(p.type)}</div>
-                      <div class="popup-desc">${p.desc}</div>`);
-        markers.push(m);
+      .map(p => {
+        return L.marker([p.lat, p.lng], { icon: makeIcon(p.type), title: p.name })
+          .on('click', () => openPlace(p));
       });
+    placeClusters.addLayers(markers);
   }
 
   selRegion.addEventListener('change', e => selectRegion(e.target.value));
